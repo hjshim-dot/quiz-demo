@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>어휘 퀴즈 - 결과 보내기 시연</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 560px;
+        margin: 24px auto;
+        padding: 0 16px;
+        line-height: 1.6;
+        color: #1d2330;
+      }
+      .q {
+        border: 1px solid #ddd;
+        border-radius: 10px;
+        padding: 10px 14px;
+        margin: 10px 0;
+      }
+      .q label {
+        display: block;
+        cursor: pointer;
+      }
+      input[type="text"] {
+        font: inherit;
+        padding: 4px 8px;
+        width: 140px;
+      }
+      button {
+        font: inherit;
+        padding: 8px 14px;
+        margin: 4px 2px;
+        border-radius: 8px;
+        border: 1px solid #888;
+        background: #fff;
+        cursor: pointer;
+      }
+      button.main {
+        background: #1e5fa8;
+        color: #fff;
+        border-color: #1e5fa8;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      .ok {
+        color: #1e7a3c;
+      }
+      .no {
+        color: #c0392b;
+      }
+      #msg {
+        font-weight: 600;
+      }
+      small {
+        color: #888;
+        font-weight: 400;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>어휘 퀴즈 <small id="ver"></small></h1>
+    <p>
+      이름 <input type="text" id="name" placeholder="이름 (name)" /> 수업 암호
+      <input type="text" id="code" placeholder="class code" />
+    </p>
+    <div id="quiz"></div>
+    <button class="main" id="check">채점하기</button>
+    <button id="send" disabled>결과 보내기</button>
+    <button id="csv" disabled>CSV 내려받기</button>
+    <p id="score"></p>
+    <p id="msg"></p>
+    <script>
+      const VERSION = "v1.0.0";
+      // Apps Script 웹 앱 주소(/exec로 끝남)를 따옴표 안에 붙여 넣으세요.
+      const SCRIPT_URL = "";
+
+      const QUESTIONS = [
+        {
+          q: "도서관에서 하는 일은? (library)",
+          a: ["책을 빌려요", "머리를 잘라요", "옷을 사요"],
+          answer: 0,
+        },
+        {
+          q: '"싸다"의 반대말은? (cheap)',
+          a: ["쉽다", "비싸다", "짜다"],
+          answer: 1,
+        },
+        {
+          q: "비가 와서 (   )을 썼어요. (rain)",
+          a: ["모자", "안경", "우산"],
+          answer: 2,
+        },
+        {
+          q: '"약속을 지키다"의 뜻은? (keep a promise)',
+          a: ["약속을 잊어요", "말한 대로 해요", "약속에 늦어요"],
+          answer: 1,
+        },
+        {
+          q: '"미역국을 먹다"의 뜻은? (idiom)',
+          a: ["시험에 떨어지다", "생일을 축하하다", "배가 고프다"],
+          answer: 0,
+        },
+      ];
+
+      const $ = (id) => document.getElementById(id);
+      $("ver").textContent = VERSION;
+      $("quiz").innerHTML = QUESTIONS.map(
+        (x, i) =>
+          `<div class="q"><b>${i + 1}. ${x.q}</b>` +
+          x.a
+            .map(
+              (t, j) =>
+                `<label><input type="radio" name="q${i}" value="${j}"> ${j + 1}) ${t}</label>`,
+            )
+            .join("") +
+          `</div>`,
+      ).join("");
+
+      let rows = [];
+      $("check").onclick = () => {
+        rows = QUESTIONS.map((x, i) => {
+          const c = document.querySelector(`input[name=q${i}]:checked`);
+          const mine = c ? +c.value : -1;
+          return {
+            no: i + 1,
+            q: x.q,
+            mine: mine < 0 ? "" : x.a[mine],
+            answer: x.a[x.answer],
+            ok: mine === x.answer,
+          };
+        });
+        const n = rows.filter((r) => r.ok).length;
+        $("score").innerHTML =
+          `점수: <b>${n} / ${rows.length}</b> ` +
+          rows
+            .map(
+              (r) =>
+                `<span class="${r.ok ? "ok" : "no"}">${r.no}번 ${r.ok ? "○" : "×"}</span>`,
+            )
+            .join(" ");
+        $("send").disabled = $("csv").disabled = false;
+      };
+
+      function makeCSV() {
+        const name = $("name").value.trim() || "이름없음",
+          time = new Date().toLocaleString("ko-KR");
+        const q = (s) => '"' + String(s).replace(/"/g, '""') + '"';
+        const head = [
+          "이름",
+          "번호",
+          "문제",
+          "내 답",
+          "정답",
+          "결과",
+          "제출 시각",
+          "버전",
+        ];
+        const body = rows.map((r) => [
+          name,
+          r.no,
+          r.q,
+          r.mine,
+          r.answer,
+          r.ok ? "정답" : "오답",
+          time,
+          VERSION,
+        ]);
+        return [head, ...body]
+          .map((line) => line.map(q).join(","))
+          .join("\r\n");
+      }
+
+      // 결과 보내기: Apps Script로 보내면 구글 드라이브 폴더에 CSV 파일이 생깁니다.
+      $("send").onclick = async () => {
+        const name = $("name").value.trim(),
+          code = $("code").value.trim();
+        if (!name) {
+          $("msg").textContent = "이름을 쓰세요.";
+          return;
+        }
+        if (!SCRIPT_URL) {
+          $("msg").textContent =
+            "아직 결과 받을 곳(Apps Script 주소)이 연결되지 않았습니다.";
+          return;
+        }
+        $("send").disabled = true;
+        $("msg").textContent = "보내는 중…";
+        try {
+          // Content-Type을 따로 정하지 않으면 text/plain으로 보내져서 CORS 사전 요청이 생기지 않습니다.
+          const res = await fetch(SCRIPT_URL, {
+            method: "POST",
+            body: JSON.stringify({
+              name,
+              code,
+              version: VERSION,
+              csv: makeCSV(),
+            }),
+          });
+          const r = await res.json();
+          $("msg").textContent = r.ok
+            ? `제출했습니다 (${r.file})`
+            : `제출하지 못했습니다: ${r.error}`;
+        } catch (e) {
+          $("msg").textContent =
+            "보내기에 실패했습니다. [CSV 내려받기]로 파일을 받아 클래스룸에 제출하세요.";
+        }
+        $("send").disabled = false;
+      };
+
+      $("csv").onclick = () => {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(
+          new Blob(["\uFEFF" + makeCSV()], { type: "text/csv" }),
+        );
+        a.download = ($("name").value.trim() || "result") + "_quiz.csv";
+        a.click();
+      };
+    </script>
+  </body>
+</html>
