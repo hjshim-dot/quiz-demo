@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>어휘 퀴즈</title>
+    <title>어휘 퀴즈 - 결과 보내기 시연</title>
     <style>
       body {
         font-family: system-ui, sans-serif;
@@ -74,7 +74,7 @@
     <p id="score"></p>
     <p id="msg"></p>
     <script>
-      const VERSION = "v1.0.0";
+      const VERSION = "v1.1.0";
       // Apps Script 웹 앱 주소(/exec로 끝남)를 따옴표 안에 붙여 넣으세요.
       const SCRIPT_URL = "";
 
@@ -102,6 +102,31 @@
         {
           q: '"미역국을 먹다"의 뜻은? (idiom)',
           a: ["시험에 떨어지다", "생일을 축하하다", "배가 고프다"],
+          answer: 0,
+        },
+        {
+          q: "우체국에서 하는 일은? (post office)",
+          a: ["편지를 보내요", "음식을 만들어요", "영화를 봐요"],
+          answer: 0,
+        },
+        {
+          q: '"넓다"의 반대말은? (wide)',
+          a: ["높다", "좁다", "짧다"],
+          answer: 1,
+        },
+        {
+          q: "목이 말라서 (   )을 마셨어요. (thirsty)",
+          a: ["빵", "물", "밥"],
+          answer: 1,
+        },
+        {
+          q: '"눈이 높다"의 뜻은? (idiom)',
+          a: ["키가 커요", "시력이 좋아요", "기준이 까다로워요"],
+          answer: 2,
+        },
+        {
+          q: '"발이 넓다"의 뜻은? (idiom)',
+          a: ["아는 사람이 많아요", "신발이 커요", "빨리 걸어요"],
           answer: 0,
         },
       ];
